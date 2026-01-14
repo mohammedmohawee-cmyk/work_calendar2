@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1f4e78">
+    <meta name="description" content="تقويم العمل - نظام 14/14">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>تقويم العمل</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 5px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1f4e78 0%, #2d5f8e 100%);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+        
+        .settings-btn, .reminder-btn {
+            position: absolute;
+            top: 12px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 20px;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .settings-btn {
+            left: 12px;
+        }
+        
+        .reminder-btn {
+            right: 12px;
+        }
+        
+        .settings-btn:active, .reminder-btn:active {
+            transform: scale(0.9);
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .nav-btn {
+            background: #4472C4;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:active {
+            transform: scale(0.95);
+            background: #2d5f8e;
+        }
+        
+        .current-month {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f4e78;
+        }
+        
+        .calendar {
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+        
+        .weekday {
+            text-align: center;
+            font-weight: bold;
+            font-size: 10px;
+            color: #666;
+            padding: 6px 2px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            width: 100%;
+        }
+        
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            font-size: 9px;
+            font-weight: bold;
+            padding: 2px;
+            border: 1px solid #ddd;
+            position: relative;
+            min-height: 0;
+            overflow: visible;
+            cursor: pointer;
+        }
+        
+        .day:active {
+            transform: scale(0.95);
+        }
+        
+        .day.empty {
+            background: #f5f5f5;
+            border: none;
+            cursor: default;
+        }
+        
+        .day.work {
+            background: #90EE90;
+            color: #006400;
+        }
+        
+        .day.off {
+            background: #FFB6C1;
+            color: #8B0000;
+        }
+        
+        .day.has-reminder::after {
+            content: '🔔';
+            position: absolute;
+            top: 1px;
+            right: 1px;
+            font-size: 8px;
+        }
+        
+        .day.has-note::before {
+            content: '';
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: 8px;
+            height: 8px;
+            background: #ff6b00;
+            border-radius: 50%;
+            border: 1px solid white;
+            z-index: 1;
+        }
+        
+        .day-number {
+            font-size: 11px;
+            margin-bottom: 1px;
+            line-height: 1;
+        }
+        
+        .day-name {
+            font-size: 7px;
+            opacity: 0.8;
+            line-height: 1;
+        }
+        
+        .day-status {
+            font-size: 9px;
+            font-weight: bold;
+            line-height: 1;
+        }
+        
+        .day-holiday {
+            font-size: 6px;
+            color: #ff0000;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 1px;
+            line-height: 1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-top: 2px solid #ddd;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #999;
+        }
+        
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff6b00;
+            border: 1px solid #999;
+        }
+        
+        .info {
+            padding: 15px;
+            background: #fffbf0;
+            border-top: 2px solid #ffd700;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .today {
+            border: 3px solid #ff6b00 !important;
+            box-shadow: 0 0 10px rgba(255, 107, 0, 0.5);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .modal-header h2 {
+            color: #1f4e78;
+            font-size: 20px;
+        }
+        
+        .close-btn {
+            background: #ff4444;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        .close-btn:active {
+            transform: scale(0.9);
+        }
+        
+        .setting-group {
+            margin-bottom: 20px;
+        }
+        
+        .setting-group label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .setting-group input,
+        .setting-group select,
+        .setting-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .setting-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+        
+        .setting-group input:focus,
+        .setting-group select:focus,
+        .setting-group textarea:focus {
+            outline: none;
+            border-color: #4472C4;
+        }
+        
+        .setting-group small {
+            display: block;
+            color: #666;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+        
+        .save-btn {
+            width: 100%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .save-btn:active {
+            transform: scale(0.98);
+            background: #45a049;
+        }
+        
+        .reset-btn, .add-reminder-btn {
+            width: 100%;
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .add-reminder-btn {
+            background: #2196F3;
+        }
+        
+        .reset-btn:active, .add-reminder-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .cycle-info {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #1565c0;
+            text-align: center;
+        }
+        
+        .reminder-item {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #4472C4;
+        }
+        
+        .reminder-item h4 {
+            color: #1f4e78;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        .reminder-item p {
+            font-size: 12px;
+            color: #666;
+            margin: 3px 0;
+        }
+        
+        .reminder-item button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 8px;
+            margin-left: 5px;
+        }
+        
+        .reminder-item button.edit-btn {
+            background: #4472C4;
+        }
+        
+        .reminder-item button:active {
+            transform: scale(0.95);
+        }
+        
+        .no-reminders {
+            text-align: center;
+            color: #999;
+            padding: 30px;
+            font-style: italic;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            z-index: 2000;
+            max-width: 90%;
+            width: 350px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .notification.show {
+            display: block;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translate(-50%, -60%);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+        
+        .notification h3 {
+            color: #1f4e78;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .notification p {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .notification button {
+            width: 100%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        
+        .notification button:active {
+            transform: scale(0.98);
+        }
+        
+        .notification .btn-close {
+            background: #95a5a6;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-weight: normal;
+        }
+        
+        .radio-group input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+        
+        .note-display {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-right: 4px solid #ff6b00;
+        }
+        
+        .note-display h4 {
+            color: #856404;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        
+        .note-display p {
+            color: #856404;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        
+        .btn-delete-note {
+            background: #dc3545 !important;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 400px) {
+            body { padding: 3px; }
+            .header { padding: 12px; }
+            .header h1 { font-size: 16px; }
+            .calendar { padding: 8px; }
+            .weekdays { gap: 2px; margin-bottom: 6px; }
+            .weekday { font-size: 9px; padding: 5px 1px; }
+            .days { gap: 2px; }
+            .day { padding: 1px; font-size: 8px; }
+            .day-number { font-size: 10px; }
+            .day-name { font-size: 6px; }
+            .day-status { font-size: 8px; }
+            .nav-btn { padding: 8px 15px; font-size: 14px; }
+        }
+        
+        @media (min-width: 401px) and (max-width: 600px) {
+            .calendar { padding: 12px; }
+            .weekdays { gap: 4px; }
+            .days { gap: 4px; }
+        }
+        
+        @media (orientation: landscape) {
+            .calendar { padding: 10px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+            <button class="reminder-btn" onclick="openReminders()">🔔</button>
+            <h1>📅 تقويم العمل</h1>
+            <p id="headerSubtitle">نظام 14 يوم دوام / 14 يوم إجازة</p>
+        </div>
+        
+        <div class="nav-container">
+            <button class="nav-btn" onclick="prevMonth()">◀</button>
+            <div class="current-month" id="currentMonth"></div>
+            <button class="nav-btn" onclick="nextMonth()">▶</button>
+        </div>
+        
+        <div class="calendar">
+            <div class="weekdays">
+                <div class="weekday">سبت</div>
+                <div class="weekday">أحد</div>
+                <div class="weekday">إثنين</div>
+                <div class="weekday">ثلاثاء</div>
+                <div class="weekday">أربعاء</div>
+                <div class="weekday">خميس</div>
+                <div class="weekday">جمعة</div>
+            </div>
+            <div class="days" id="daysContainer"></div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #90EE90;"></div>
+                <span>دوام</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FFB6C1;"></div>
+                <span>إجازة</span>
+            </div>
+            <div class="legend-item">
+                <span>🔔 تذكير</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot"></div>
+                <span>ملاحظة</span>
+            </div>
+        </div>
+        
+        <div class="info" id="info"></div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ الإعدادات</h2>
+                <button class="close-btn" onclick="closeSettings()">✕</button>
+            </div>
+            
+            <div class="cycle-info" id="cycleInfo"></div>
+            
+            <div class="setting-group">
+                <label>تاريخ البداية</label>
+                <input type="date" id="vacationStartDate" value="2026-01-10">
+                <small>تاريخ بداية الدورة الأولى</small>
+            </div>
+            
+            <div class="setting-group">
+                <label>البداية بـ:</label>
+                <select id="startWith">
+                    <option value="off">إجازة</option>
+                    <option value="work">دوام</option>
+                </select>
+                <small>هل التاريخ المحدد هو بداية إجازة أم دوام؟</small>
+            </div>
+            
+            <div class="setting-group">
+                <label>عدد أيام الدوام</label>
+                <input type="number" id="workDays" value="14" min="1" max="90">
+                <small>كم يوم تعمل متواصل</small>
+            </div>
+            
+            <div class="setting-group">
+                <label>عدد أيام الإجازة</label>
+                <input type="number" id="offDays" value="14" min="1" max="90">
+                <small>كم يوم إجازة متواصل</small>
+            </div>
+            
+            <div class="setting-group">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="showHolidays" style="width: 20px; height: 20px; margin-left: 10px; cursor: pointer;">
+                    <span>عرض العطل الرسمية العراقية</span>
+                </label>
+                <small>إظهار أو إخفاء العطل الرسمية في التقويم</small>
+            </div>
+            
+            <button class="save-btn" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+            <button class="reset-btn" onclick="resetSettings()">🔄 استعادة الإعدادات الافتراضية</button>
+        </div>
+    </div>
+
+    <!-- Reminders Modal -->
+    <div class="modal" id="remindersModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔔 التذكيرات</h2>
+                <button class="close-btn" onclick="closeReminders()">✕</button>
+            </div>
+            
+            <button class="add-reminder-btn" onclick="showAddReminder()">➕ إضافة تذكير جديد</button>
+            
+            <div id="remindersList" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Reminder Modal -->
+    <div class="modal" id="addReminderModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="reminderModalTitle">➕ إضافة تذكير</h2>
+                <button class="close-btn" onclick="closeAddReminder()">✕</button>
+            </div>
+            
+            <div class="setting-group">
+                <label>عنوان التذكير</label>
+                <input type="text" id="reminderTitle" placeholder="مثال: اجتماع مهم">
+            </div>
+            
+            <div class="setting-group">
+                <label>الرسالة</label>
+                <textarea id="reminderMessage" placeholder="تفاصيل التذكير..."></textarea>
+            </div>
+            
+            <div class="setting-group">
+                <label>التاريخ</label>
+                <input type="date" id="reminderDate">
+            </div>
+            
+            <div class="setting-group">
+                <label>الوقت</label>
+                <input type="time" id="reminderTime">
+            </div>
+            
+            <div class="setting-group">
+                <label>نوع التنبيه:</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="notificationType" value="sound" checked>
+                        <span>صوت 🔊</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="notificationType" value="vibrate">
+                        <span>اهتزاز 📳</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="notificationType" value="both">
+                        <span>كلاهما</span>
+                    </label>
+                </div>
+            </div>
+            
+            <button class="save-btn" onclick="saveReminder()">💾 حفظ التذكير</button>
+        </div>
+    </div>
+
+    <!-- Day Note Modal -->
+    <div class="modal" id="dayNoteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="noteModalTitle">📝 ملاحظة اليوم</h2>
+                <button class="close-btn" onclick="closeDayNote()">✕</button>
+            </div>
+            
+            <div id="noteDisplay" style="display: none;"></div>
+            
+            <div id="noteForm">
+                <div class="setting-group">
+                    <label>الملاحظة</label>
+                    <textarea id="noteText" placeholder="اكتب ملاحظتك هنا..." rows="5"></textarea>
+                </div>
+                
+                <button class="save-btn" onclick="saveNote()">💾 حفظ الملاحظة</button>
+                <button class="btn-delete-note save-btn" onclick="deleteNote()" style="display: none;">🗑️ حذف الملاحظة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Popup -->
+    <div id="notificationPopup" class="notification">
+        <h3 id="notifTitle">🔔 تذكير!</h3>
+        <p id="notifMessage"></p>
+        <button onclick="dismissNotification()">حسناً</button>
+        <button class="btn-close" onclick="dismissNotification()">إغلاق</button>
+    </div>
+
+    <script>
+        const monthsArabic = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        const daysArabic = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+        
+        const iraqiHolidays = {
+            '2026-1-1': 'رأس السنة', '2026-1-6': 'عيد الجيش', '2026-3-31': 'عيد الفطر',
+            '2026-4-1': 'عيد الفطر', '2026-4-2': 'عيد الفطر', '2026-5-1': 'عيد العمال',
+            '2026-6-7': 'عيد الأضحى', '2026-6-8': 'عيد الأضحى', '2026-6-9': 'عيد الأضحى',
+            '2026-6-10': 'عيد الأضحى', '2026-6-28': 'رأس هجرية', '2026-7-14': '14 تموز',
+            '2026-8-16': 'عاشوراء', '2026-9-6': 'المولد', '2026-10-3': 'الاستقلال',
+            '2027-1-1': 'رأس السنة', '2027-1-6': 'عيد الجيش', '2027-3-20': 'عيد الفطر',
+            '2027-3-21': 'عيد الفطر', '2027-3-22': 'عيد الفطر', '2027-5-1': 'عيد العمال',
+            '2027-5-27': 'عيد الأضحى', '2027-5-28': 'عيد الأضحى', '2027-5-29': 'عيد الأضحى',
+            '2027-5-30': 'عيد الأضحى', '2027-6-17': 'رأس هجرية', '2027-7-14': '14 تموز',
+            '2027-8-5': 'عاشوراء', '2027-8-26': 'المولد', '2027-10-3': 'الاستقلال',
+            '2028-1-1': 'رأس السنة', '2028-1-6': 'عيد الجيش', '2028-3-9': 'عيد الفطر',
+            '2028-3-10': 'عيد الفطر', '2028-3-11': 'عيد الفطر', '2028-5-1': 'عيد العمال',
+            '2028-5-16': 'عيد الأضحى', '2028-5-17': 'عيد الأضحى', '2028-5-18': 'عيد الأضحى',
+            '2028-5-19': 'عيد الأضحى', '2028-6-6': 'رأس هجرية', '2028-7-14': '14 تموز',
+            '2028-7-25': 'عاشوراء', '2028-8-15': 'المولد', '2028-10-3': 'الاستقلال'
+        };
+        
+        let settings = {
+            vacationStartDate: '2026-01-10',
+            workDays: 14,
+            offDays: 14,
+            startWith: 'off',
+            showHolidays: false
+        };
+        
+        let reminders = [];
+        let notes = {};
+        let currentMonth = new Date().getMonth();
+        let currentYear = new Date().getFullYear();
+        let reminderCheckInterval;
+        let soundInterval;
+        let editingReminderId = null;
+        let selectedDayForNote = null;
+        let activeAudioContext = null;
+        
+        // تحميل البيانات
+        window.addEventListener('load', () => {
+            requestNotificationPermission();
+            loadSettings();
+            loadReminders();
+            loadNotes();
+            updateHeaderSubtitle();
+            updateCycleInfo();
+            renderCalendar();
+            startChecking();
+            
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(() => console.log('Service Worker registered'))
+                    .catch(err => console.log('SW failed:', err));
+            }
+        });
+        
+        // طلب إذن الإشعارات
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+        
+        function loadSettings() {
+            const saved = localStorage.getItem('workCalendarSettings');
+            if (saved) {
+                settings = JSON.parse(saved);
+                document.getElementById('vacationStartDate').value = settings.vacationStartDate;
+                document.getElementById('workDays').value = settings.workDays;
+                document.getElementById('offDays').value = settings.offDays;
+                document.getElementById('startWith').value = settings.startWith;
+                document.getElementById('showHolidays').checked = settings.showHolidays || false;
+            }
+            updateHeaderSubtitle();
+            updateCycleInfo();
+        }
+        
+        function loadReminders() {
+            const saved = localStorage.getItem('workCalendarReminders');
+            if (saved) {
+                reminders = JSON.parse(saved);
+            }
+        }
+        
+        function loadNotes() {
+            const saved = localStorage.getItem('workCalendarNotes');
+            if (saved) {
+                notes = JSON.parse(saved);
+            }
+        }
+        
+        function saveSettings() {
+            settings.vacationStartDate = document.getElementById('vacationStartDate').value;
+            settings.workDays = parseInt(document.getElementById('workDays').value);
+            settings.offDays = parseInt(document.getElementById('offDays').value);
+            settings.startWith = document.getElementById('startWith').value;
+            settings.showHolidays = document.getElementById('showHolidays').checked;
+            
+            localStorage.setItem('workCalendarSettings', JSON.stringify(settings));
+            
+            updateHeaderSubtitle();
+            closeSettings();
+            renderCalendar();
+            
+            alert('✅ تم حفظ الإعدادات بنجاح!');
+        }
+        
+        function resetSettings() {
+            if (confirm('هل أنت متأكد من استعادة الإعدادات الافتراضية؟')) {
+                settings = {
+                    vacationStartDate: '2026-01-10',
+                    workDays: 14,
+                    offDays: 14,
+                    startWith: 'off',
+                    showHolidays: false
+                };
+                localStorage.setItem('workCalendarSettings', JSON.stringify(settings));
+                document.getElementById('vacationStartDate').value = settings.vacationStartDate;
+                document.getElementById('workDays').value = settings.workDays;
+                document.getElementById('offDays').value = settings.offDays;
+                document.getElementById('startWith').value = settings.startWith;
+                document.getElementById('showHolidays').checked = settings.showHolidays;
+                updateHeaderSubtitle();
+                updateCycleInfo();
+                renderCalendar();
+                alert('✅ تم استعادة الإعدادات الافتراضية!');
+            }
+        }
+        
+        function updateHeaderSubtitle() {
+            document.getElementById('headerSubtitle').textContent = 
+                `نظام ${settings.workDays} يوم دوام / ${settings.offDays} يوم إجازة`;
+        }
+        
+        function updateCycleInfo() {
+            const totalCycle = settings.workDays + settings.offDays;
+            document.getElementById('cycleInfo').textContent = 
+                `دورة كاملة = ${totalCycle} يوم (${settings.workDays} دوام + ${settings.offDays} إجازة)`;
+        }
+        
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+            updateCycleInfo();
+        }
+        
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+        
+        function openReminders() {
+            document.getElementById('remindersModal').classList.add('active');
+            displayReminders();
+        }
+        
+        function closeReminders() {
+            document.getElementById('remindersModal').classList.remove('active');
+        }
+        
+        function showAddReminder() {
+            editingReminderId = null;
+            document.getElementById('reminderModalTitle').textContent = '➕ إضافة تذكير';
+            const today = new Date();
+            const dateStr = today.getFullYear() + '-' + 
+                           String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(today.getDate()).padStart(2, '0');
+            document.getElementById('reminderDate').value = dateStr;
+            document.getElementById('reminderTime').value = '09:00';
+            document.getElementById('reminderTitle').value = '';
+            document.getElementById('reminderMessage').value = '';
+            document.querySelector('input[name="notificationType"][value="sound"]').checked = true;
+            document.getElementById('addReminderModal').classList.add('active');
+        }
+        
+        function editReminder(id) {
+            const reminder = reminders.find(r => r.id === id);
+            if (!reminder) return;
+            
+            editingReminderId = id;
+            document.getElementById('reminderModalTitle').textContent = '✏️ تعديل التذكير';
+            document.getElementById('reminderDate').value = reminder.date;
+            document.getElementById('reminderTime').value = reminder.time;
+            document.getElementById('reminderTitle').value = reminder.title;
+            document.getElementById('reminderMessage').value = reminder.message || '';
+            document.querySelector(`input[name="notificationType"][value="${reminder.notificationType}"]`).checked = true;
+            document.getElementById('addReminderModal').classList.add('active');
+        }
+        
+        function closeAddReminder() {
+            document.getElementById('addReminderModal').classList.remove('active');
+            editingReminderId = null;
+        }
+        
+        function saveReminder() {
+            const title = document.getElementById('reminderTitle').value.trim();
+            const message = document.getElementById('reminderMessage').value.trim();
+            const date = document.getElementById('reminderDate').value;
+            const time = document.getElementById('reminderTime').value;
+            const notificationType = document.querySelector('input[name="notificationType"]:checked').value;
+            
+            if (!title) {
+                alert('❌ الرجاء إدخال عنوان التذكير');
+                return;
+            }
+            
+            if (!date || !time) {
+                alert('❌ الرجاء تحديد التاريخ والوقت');
+                return;
+            }
+            
+            if (editingReminderId) {
+                const reminder = reminders.find(r => r.id === editingReminderId);
+                if (reminder) {
+                    reminder.title = title;
+                    reminder.message = message;
+                    reminder.date = date;
+                    reminder.time = time;
+                    reminder.notificationType = notificationType;
+                    reminder.triggered = false;
+                }
+            } else {
+                const reminder = {
+                    id: Date.now(),
+                    title: title,
+                    message: message,
+                    date: date,
+                    time: time,
+                    notificationType: notificationType,
+                    triggered: false
+                };
+                reminders.push(reminder);
+            }
+            
+            localStorage.setItem('workCalendarReminders', JSON.stringify(reminders));
+            
+            closeAddReminder();
+            alert('✅ تم حفظ التذكير بنجاح!');
+            displayReminders();
+            renderCalendar();
+        }
+        
+        function deleteReminder(id) {
+            if (confirm('هل تريد حذف هذا التذكير؟')) {
+                reminders = reminders.filter(r => r.id !== id);
+                localStorage.setItem('workCalendarReminders', JSON.stringify(reminders));
+                displayReminders();
+                renderCalendar();
+            }
+        }
+        
+        function displayReminders() {
+            const container = document.getElementById('remindersList');
+            
+            if (reminders.length === 0) {
+                container.innerHTML = '<div class="no-reminders">لا توجد تذكيرات</div>';
+                return;
+            }
+            
+            const sortedReminders = [...reminders].sort((a, b) => {
+                const dateA = new Date(a.date + ' ' + a.time);
+                const dateB = new Date(b.date + ' ' + b.time);
+                return dateA - dateB;
+            });
+            
+            container.innerHTML = sortedReminders.map(reminder => {
+                const reminderDate = new Date(reminder.date + ' ' + reminder.time);
+                const isPast = reminderDate < new Date();
+                
+                let notifIcon = '';
+                if (reminder.notificationType === 'sound') notifIcon = '🔊';
+                else if (reminder.notificationType === 'vibrate') notifIcon = '📳';
+                else notifIcon = '🔊📳';
+                
+                return `
+                    <div class="reminder-item" style="${isPast ? 'opacity: 0.6;' : ''}">
+                        <h4>${reminder.title} ${isPast ? '(منتهي)' : ''}</h4>
+                        <p>📅 ${reminder.date} | ⏰ ${reminder.time}</p>
+                        ${reminder.message ? `<p>📝 ${reminder.message}</p>` : ''}
+                        <p>${notifIcon} ${reminder.notificationType === 'sound' ? 'صوت' : reminder.notificationType === 'vibrate' ? 'اهتزاز' : 'صوت + اهتزاز'}</p>
+                        <button class="edit-btn" onclick="editReminder(${reminder.id})">✏️ تعديل</button>
+                        <button onclick="deleteReminder(${reminder.id})">🗑️ حذف</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function checkReminders() {
+            const now = new Date();
+            const currentTime = now.getFullYear() + '-' + 
+                                String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                                String(now.getDate()).padStart(2, '0') + ' ' +
+                                String(now.getHours()).padStart(2, '0') + ':' + 
+                                String(now.getMinutes()).padStart(2, '0');
+            
+            reminders.forEach(reminder => {
+                const reminderTime = reminder.date + ' ' + reminder.time;
+                
+                if (reminderTime === currentTime && !reminder.triggered) {
+                    reminder.triggered = true;
+                    localStorage.setItem('workCalendarReminders', JSON.stringify(reminders));
+                    showNotification(reminder);
+                }
+            });
+        }
+        
+        function showNotification(reminder) {
+            stopNotificationSound();
+            
+            if (reminder.notificationType === 'sound' || reminder.notificationType === 'both') {
+                startNotificationSound();
+            }
+            
+            if (reminder.notificationType === 'vibrate' || reminder.notificationType === 'both') {
+                startVibration();
+            }
+            
+            document.getElementById('notifTitle').textContent = '🔔 ' + reminder.title;
+            document.getElementById('notifMessage').textContent = reminder.message || 'حان وقت التذكير';
+            document.getElementById('notificationPopup').classList.add('show');
+            
+            if ('Notification' in window && Notification.permission === 'granted') {
+                const notification = new Notification('🔔 ' + reminder.title, {
+                    body: reminder.message || 'حان وقت التذكير',
+                    icon: 'icon-192.png',
+                    badge: 'icon-192.png',
+                    vibrate: [200, 100, 200],
+                    requireInteraction: true,
+                    tag: 'reminder-' + reminder.id
+                });
+                
+                notification.onclick = function() {
+                    window.focus();
+                    dismissNotification();
+                    notification.close();
+                };
+            }
+        }
+        
+        function dismissNotification() {
+            stopNotificationSound();
+            stopVibration();
+            document.getElementById('notificationPopup').classList.remove('show');
+        }
+        
+        function startNotificationSound() {
+            stopNotificationSound();
+            
+            const playSound = () => {
+                try {
+                    activeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = activeAudioContext.createOscillator();
+                    const gainNode = activeAudioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(activeAudioContext.destination);
+                    
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, activeAudioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, activeAudioContext.currentTime + 0.5);
+                    
+                    oscillator.start(activeAudioContext.currentTime);
+                    oscillator.stop(activeAudioContext.currentTime + 0.5);
+                    
+                    setTimeout(() => {
+                        const oscillator2 = activeAudioContext.createOscillator();
+                        const gainNode2 = activeAudioContext.createGain();
+                        oscillator2.connect(gainNode2);
+                        gainNode2.connect(activeAudioContext.destination);
+                        oscillator2.frequency.value = 1000;
+                        oscillator2.type = 'sine';
+                        gainNode2.gain.setValueAtTime(0.3, activeAudioContext.currentTime);
+                        gainNode2.gain.exponentialRampToValueAtTime(0.01, activeAudioContext.currentTime + 0.5);
+                        oscillator2.start(activeAudioContext.currentTime);
+                        oscillator2.stop(activeAudioContext.currentTime + 0.5);
+                    }, 200);
+                } catch (error) {
+                    console.error('Audio error:', error);
+                }
+            };
+            
+            playSound();
+            soundInterval = setInterval(playSound, 3000);
+        }
+        
+        function stopNotificationSound() {
+            if (soundInterval) {
+                clearInterval(soundInterval);
+                soundInterval = null;
+            }
+            if (activeAudioContext) {
+                try {
+                    activeAudioContext.close();
+                    activeAudioContext = null;
+                } catch (error) {
+                    console.error('Error closing audio context:', error);
+                }
+            }
+        }
+        
+        function startVibration() {
+            if ('vibrate' in navigator) {
+                const vibratePattern = [200, 100, 200, 100, 200];
+                navigator.vibrate(vibratePattern);
+            }
+        }
+        
+        function stopVibration() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(0);
+            }
+        }
+        
+        // نظام الملاحظات
+        function openDayNote(year, month, day) {
+            selectedDayForNote = `${year}-${month + 1}-${day}`;
+            const noteKey = selectedDayForNote;
+            const existingNote = notes[noteKey];
+            
+            document.getElementById('noteModalTitle').textContent = 
+                `📝 ملاحظة يوم ${day} ${monthsArabic[month]} ${year}`;
+            
+            if (existingNote) {
+                document.getElementById('noteDisplay').innerHTML = `
+                    <div class="note-display">
+                        <h4>الملاحظة الحالية:</h4>
+                        <p>${existingNote}</p>
+                    </div>
+                `;
+                document.getElementById('noteDisplay').style.display = 'block';
+                document.getElementById('noteText').value = existingNote;
+                document.querySelector('.btn-delete-note').style.display = 'block';
+            } else {
+                document.getElementById('noteDisplay').style.display = 'none';
+                document.getElementById('noteText').value = '';
+                document.querySelector('.btn-delete-note').style.display = 'none';
+            }
+            
+            document.getElementById('dayNoteModal').classList.add('active');
+        }
+        
+        function closeDayNote() {
+            document.getElementById('dayNoteModal').classList.remove('active');
+            selectedDayForNote = null;
+        }
+        
+        function saveNote() {
+            const noteText = document.getElementById('noteText').value.trim();
+            
+            if (!noteText) {
+                alert('❌ الرجاء كتابة ملاحظة');
+                return;
+            }
+            
+            notes[selectedDayForNote] = noteText;
+            localStorage.setItem('workCalendarNotes', JSON.stringify(notes));
+            
+            alert('✅ تم حفظ الملاحظة بنجاح!');
+            closeDayNote();
+            renderCalendar();
+        }
+        
+        function deleteNote() {
+            if (confirm('هل تريد حذف هذه الملاحظة؟')) {
+                delete notes[selectedDayForNote];
+                localStorage.setItem('workCalendarNotes', JSON.stringify(notes));
+                alert('🗑️ تم حذف الملاحظة');
+                closeDayNote();
+                renderCalendar();
+            }
+        }
+        
+        function hasNote(year, month, day) {
+            const noteKey = `${year}-${month + 1}-${day}`;
+            return notes.hasOwnProperty(noteKey);
+        }
+        
+        function hasReminder(year, month, day) {
+            const dateStr = year + '-' + 
+                           String(month + 1).padStart(2, '0') + '-' + 
+                           String(day).padStart(2, '0');
+            return reminders.some(r => r.date === dateStr && !r.triggered);
+        }
+        
+        function getStartDate() {
+            return new Date(settings.vacationStartDate);
+        }
+        
+        function getDaysSinceStart(date) {
+            const startDate = getStartDate();
+            const diff = date - startDate;
+            return Math.floor(diff / (1000 * 60 * 60 * 24));
+        }
+        
+        function getStatus(date) {
+            const days = getDaysSinceStart(date);
+            if (days < 0) return '';
+            
+            const totalCycle = settings.workDays + settings.offDays;
+            const cyclePosition = days % totalCycle;
+            
+            if (settings.startWith === 'off') {
+                return cyclePosition < settings.offDays ? 'ع' : 'د';
+            } else {
+                return cyclePosition < settings.workDays ? 'د' : 'ع';
+            }
+        }
+        
+        function renderCalendar() {
+            const year = currentYear;
+            const month = currentMonth;
+            
+            document.getElementById('currentMonth').textContent = `${monthsArabic[month]} ${year}`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const numDays = lastDay.getDate();
+            
+            let firstDayOfWeek = firstDay.getDay();
+            firstDayOfWeek = (firstDayOfWeek + 1) % 7;
+            
+            const daysContainer = document.getElementById('daysContainer');
+            daysContainer.innerHTML = '';
+            
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'day empty';
+                daysContainer.appendChild(emptyDay);
+            }
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            for (let day = 1; day <= numDays; day++) {
+                const date = new Date(year, month, day);
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                
+                const status = getStatus(date);
+                if (status === 'د') {
+                    dayDiv.classList.add('work');
+                } else if (status === 'ع') {
+                    dayDiv.classList.add('off');
+                }
+                
+                if (hasReminder(year, month, day)) {
+                    dayDiv.classList.add('has-reminder');
+                }
+                
+                if (hasNote(year, month, day)) {
+                    dayDiv.classList.add('has-note');
+                }
+                
+                const dayName = daysArabic[date.getDay()];
+                
+                let holidayHTML = '';
+                if (settings.showHolidays) {
+                    const holidayKey = `${year}-${month + 1}-${day}`;
+                    const holiday = iraqiHolidays[holidayKey];
+                    if (holiday) {
+                        holidayHTML = `<div class="day-holiday">${holiday}</div>`;
+                    }
+                }
+                
+                dayDiv.innerHTML = `
+                    <div class="day-number">${day}</div>
+                    <div class="day-name">${dayName}</div>
+                    <div class="day-status">${status}</div>
+                    ${holidayHTML}
+                `;
+                
+                if (date.getTime() === today.getTime()) {
+                    dayDiv.classList.add('today');
+                }
+                
+                dayDiv.onclick = () => openDayNote(year, month, day);
+                
+                daysContainer.appendChild(dayDiv);
+            }
+            
+            updateInfo();
+        }
+        
+        function updateInfo() {
+            const year = currentYear;
+            const month = currentMonth;
+            const lastDay = new Date(year, month + 1, 0);
+            
+            let workDays = 0;
+            let offDays = 0;
+            
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const date = new Date(year, month, day);
+                const status = getStatus(date);
+                if (status === 'د') workDays++;
+                else if (status === 'ع') offDays++;
+            }
+            
+            document.getElementById('info').innerHTML = `
+                📊 أيام الدوام: ${workDays} | أيام الإجازة: ${offDays}
+            `;
+        }
+        
+        function prevMonth() {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+        
+        function nextMonth() {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar();
+        }
+        
+        function startChecking() {
+            reminderCheckInterval = setInterval(checkReminders, 60000);
+            checkReminders();
+        }
+    </script>
+</body>
+</html>
